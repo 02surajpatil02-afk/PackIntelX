@@ -1,0 +1,5 @@
+-r requirements.txt
+# Used by Starlette's in-process TestClient.
+httpx2>=2.16,<3
+pytest>=8.3,<10
+ruff>=0.9,<1

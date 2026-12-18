@@ -1,0 +1,191 @@
+{
+  "name": "PackIntelX - Competitive research",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "packintelx-research",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b624ae67-63b5-43de-9a5f-24fcf7c624a0",
+      "name": "Receive job",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -640,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Only an analysis UUID. The API owns all inputs.",
+      "webhookId": "b624ae67-63b5-43de-9a5f-24fcf7c624a9"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/internal/claim",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { analysis_id: $json.body.analysis_id } }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "b624ae67-63b5-43de-9a5f-24fcf7c624a1",
+      "name": "Claim research",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -380,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Header Auth · PackIntelX API"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.search }}",
+        "options": {
+          "timeout": 25000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          }
+        }
+      },
+      "id": "b624ae67-63b5-43de-9a5f-24fcf7c624a2",
+      "name": "Search Tavily",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -120,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Header Auth · Tavily. Two searches per product.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "responses",
+        "options": {}
+      },
+      "id": "b624ae67-63b5-43de-9a5f-24fcf7c624a3",
+      "name": "Group six searches",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        140,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "One callback for all six results."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/internal/evidence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  analysis_id: $('Receive job').first().json.body.analysis_id,\n  searches: $json.responses.map((response, index) => ({\n    index,\n    failed: !Array.isArray(response.results),\n    results: Array.isArray(response.results) ? response.results.slice(0, 4).map(hit => ({\n      url: String(hit.url || '').slice(0, 2100),\n      content: String(hit.content || '').slice(0, 2000)\n    })) : []\n  }))\n} }}",
+        "options": {
+          "timeout": 180000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "b624ae67-63b5-43de-9a5f-24fcf7c624a4",
+      "name": "Submit evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Header Auth · PackIntelX API. Python validates evidence and runs the model."
+    }
+  ],
+  "connections": {
+    "Receive job": {
+      "main": [
+        [
+          {
+            "node": "Claim research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim research": {
+      "main": [
+        [
+          {
+            "node": "Search Tavily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Tavily": {
+      "main": [
+        [
+          {
+            "node": "Group six searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group six searches": {
+      "main": [
+        [
+          {
+            "node": "Submit evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 480
+  },
+  "pinData": {},
+  "tags": []
+}

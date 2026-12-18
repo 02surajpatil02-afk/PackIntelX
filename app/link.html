@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connect Gmail · PackIntelX</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#163942;background:#f3f6f5}
+    main{margin:10vh auto 0;width:min(92%,480px);padding:32px;background:white;border-top:5px solid #067568}
+    small{font-weight:700;letter-spacing:2px;color:#00675c}
+    h1{font-size:28px;line-height:1.2;margin:18px 0 10px}
+    p{color:#455e62;margin:10px 0 22px}
+    label{font-weight:600}
+    input,button{display:block;width:100%;border:1px solid #90aaa9;border-radius:5px;padding:11px;font:inherit}
+    input{margin:6px 0 18px}
+    button{background:#00675c;border:0;color:white;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.7}
+    #error{color:#a02e20;margin:12px 0 0}
+  </style>
+</head>
+<body>
+<main>
+  <small>PACKINTELX</small>
+  <h1>Connect a Gmail sender</h1>
+  <p>Enter your PackIntelX key, then choose the Google account you want to send reports from. You can review each report before sending.</p>
+  <form id="connect" autocomplete="off">
+    <label for="key">Customer API key</label>
+    <input required id="key" type="password" autocomplete="off" placeholder="Paste your customer key">
+    <button type="submit">Continue to Google</button>
+    <p role="alert" id="error"></p>
+  </form>
+</main>
+<script>
+const field = document.querySelector('#key');
+const error = document.querySelector('#error');
+const button = document.querySelector('button');
+document.querySelector('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  button.disabled = true;
+  error.textContent = '';
+  try {
+    const key = field.value.trim();
+    field.value = '';
+    const response = await fetch('/gmail/connect', {
+      method: 'POST', headers: {Authorization: 'Bearer ' + key}
+    });
+    const data = await response.json();
+    if (response.ok) location.assign(data.authorization_url);
+    else error.textContent = data.detail;
+  } catch {
+    error.textContent = 'Could not contact the API. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

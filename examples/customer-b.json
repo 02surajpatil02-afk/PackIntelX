@@ -1,0 +1,9 @@
+{
+  "company": {"name": "Freshdesk", "website": "https://www.freshworks.com/freshdesk/"},
+  "competitors": [
+    {"name": "Zendesk", "website": "https://www.zendesk.com"},
+    {"name": "Help Scout", "website": "https://www.helpscout.com"}
+  ],
+  "priorities": ["Support for small teams", "Channels", "Packaging"],
+  "recipient": "manager-b@example.com"
+}

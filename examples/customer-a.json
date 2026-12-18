@@ -1,0 +1,9 @@
+{
+  "company": {"name": "Asana", "website": "https://asana.com"},
+  "competitors": [
+    {"name": "ClickUp", "website": "https://clickup.com"},
+    {"name": "monday.com", "website": "https://monday.com"}
+  ],
+  "priorities": ["Team pricing", "Project automation", "Target customers"],
+  "recipient": "manager-a@example.com"
+}

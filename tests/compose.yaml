@@ -1,0 +1,42 @@
+name: packintelx-smoke
+x-backend: &backend
+  image: packintelx-smoke-api
+  pull_policy: never
+  volumes:
+    - ./../examples:/service/examples:ro
+    - .:/service/tests:ro
+
+services:
+  api:
+    <<: *backend
+    build: ..
+    command: ["python", "-m", "uvicorn", "tests.smoke:app", "--host", "0.0.0.0", "--no-access-log"]
+  check:
+    <<: *backend
+    command: ["python", "-u", "-m", "tests.smoke"]
+    depends_on:
+      - api
+      - n8n
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.12
+    volumes:
+      - ../n8n:/workflow:ro
+      - ./prepare.cjs:/prepare.cjs:ro
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_SSRF_PROTECTION_ENABLED: "true"
+      N8N_SSRF_ALLOWED_HOSTNAMES: api
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        node /prepare.cjs
+        n8n import:credentials --input=/tmp/mock-credentials.json
+        n8n import:workflow --input=/tmp/workflow.json
+        n8n publish:workflow --id=PackIntelxTest01
+        exec n8n start
+
+networks:
+  default:
+    internal: true

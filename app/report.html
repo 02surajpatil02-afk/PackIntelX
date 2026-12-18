@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ report.profiles[0].name }} · Competitive analysis</title>
+  <style>
+    body { margin:0; background:#f3f6f5; color:#1c3038; font:16px/1.55 Arial,sans-serif }
+    main { max-width:960px; margin:auto; padding:36px; background:white }
+    header { border-top:5px solid #067568; padding:18px 0; border-bottom:1px solid #b6d1c9 }
+    h1,h2,h3 { line-height:1.2; color:#133d44 }
+    h1 { margin:12px 0 0; font-size:32px; letter-spacing:-.7px }
+    h2 { margin-top:32px; font-size:22px }
+    h3 { font-size:18px; margin-bottom:8px }
+    .label { color:#00665c; font-weight:bold; letter-spacing:1.5px; font-size:12px }
+    .muted,small { color:#52696e; font-size:14px }
+    .note { padding:12px 18px; background:#fff4dc; border-left:4px solid #bf771e }
+    p,li { margin:8px 0 }
+    .summary { background:#ecf6f3; padding:16px 20px; font-size:18px }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px }
+    td,th { border:1px solid #d8e1df; text-align:left; vertical-align:top; padding:12px; overflow-wrap:anywhere }
+    thead th { color:white; background:#174850 }
+    tbody th { background:#f0f5f4 }
+    article { border-bottom:1px solid #d8e1df; padding-bottom:12px; break-inside:avoid }
+    a { color:#00685c; overflow-wrap:anywhere }
+    ol { padding-left:24px }
+    ol li::marker { color:#00685c; font-weight:bold }
+    .sources { font-size:13px }
+    @media (max-width:620px) {
+      main { padding:16px } td,th { padding:5px } table { font-size:12px }
+    }
+    @media print { main { padding:0 } h2,h3 { break-after:avoid } tr,li { break-inside:avoid } }
+  </style>
+</head>
+<body>
+{% macro cite(id) -%}
+<a href="{{ report.sources[id].url }}" rel="noreferrer">[{{ id }}]</a>
+{%- endmacro %}
+{% macro insight(item) -%}
+{% if item %}{{ item.text }} {% for id in item.sources %}{{ cite(id) }} {% endfor %}
+{% else %}<span class="muted">Unavailable</span>{% endif %}
+{%- endmacro %}
+<main>
+  <header>
+    <div class="label">PACKINTELX &nbsp; / &nbsp; COMPETITIVE ANALYSIS</div>
+    <h1>{{ report.profiles[0].name }}</h1>
+    <p>Compared with {{ report.profiles[1].name }} and {{ report.profiles[2].name }}</p>
+    <small>{{ report.created_at[:10] }} UTC{% if report.priorities %} &nbsp; · &nbsp; {{ report.priorities|join(" / ") }}{% endif %}</small>
+  </header>
+  {% if report.warnings %}
+    <h2>Research limitations</h2>
+    <div class="note">{% for warning in report.warnings %}<p>{{ warning }}</p>{% endfor %}</div>
+  {% endif %}
+  <h2>Executive summary</h2>
+  <p class="summary">{{ insight(report.executive_summary) }}</p>
+  <p class="muted">The table quotes search excerpts. The summary, profiles and strategy are AI interpretations. Follow the source links to check context and current pricing.</p>
+  <h2>Evidence comparison</h2>
+  <table>
+    <thead><tr><th scope="col">Dimension</th>{% for profile in report.profiles %}<th scope="col">{{ profile.name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for key, label in dimensions.items() %}
+      <tr><th scope="row">{{ label }}</th>
+      {% for profile in report.profiles %}
+        {% set fact = profile[key] %}
+        <td>{% if fact %}“{{ fact.quote }}” {{ cite(fact.source_id) }}{% else %}<span class="muted">Unavailable</span>{% endif %}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2>Company profiles</h2>
+  {% for profile in report.profiles %}
+    <article>
+      <h3>{{ profile.name }}</h3>
+      {% for key, label in profile_fields.items() %}
+        <p><strong>{{ label }}</strong> &nbsp; {{ insight(profile[key]) }}</p>
+      {% endfor %}
+    </article>
+  {% endfor %}
+  <h2>Strategic implications for {{ report.profiles[0].name }}</h2>
+  {% for key, label in sections.items() %}
+    <h3>{{ label }}</h3><p>{{ insight(report[key]) }}</p>
+  {% endfor %}
+  <h2>Recommendations in priority order</h2>
+  <ol>{% for item in report.recommendations %}<li>{{ insight(item) }}</li>{% endfor %}</ol>
+  <h2>Source index</h2>
+  <p class="muted">Two searches per product. Each reference identifies one excerpt. Several can come from the same page. Unavailable means the excerpts did not verify a claim.</p>
+  <div class="sources">
+  {% for id, source in report.sources.items() %}
+    <p><b>[{{ id }}]</b> <a href="{{ source.url }}" rel="noreferrer">{{ source.url }}</a></p>
+  {% endfor %}
+  </div>
+</main>
+</body>
+</html>
